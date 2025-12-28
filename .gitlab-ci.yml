@@ -1,3 +1,7 @@
+stages:
+- build
+- release
+
 build:
   stage: build
   image: rust:1.92-trixie
