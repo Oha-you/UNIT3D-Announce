@@ -7,9 +7,11 @@ build:
   image: rust:1.92-trixie
   script:
   - cargo build --release
+  - mv target/release/unit3d-announce unit3d-announce
   artifacts:
+    name: 'unit3d-announce_linux_amd64'
     paths:
-    - target/release/unit3d-announce
+    - unit3d-announce
     expire_in: '1 hour'
 
 release_job:
