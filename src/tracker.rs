@@ -77,9 +77,11 @@ impl Tracker {
         let pool = connect_to_database().await;
         println!("[Finished]");
 
+        let stats = Stats::default();
+
         print!("Synchronizing peer counts                              ... ");
         io::stdout().flush().unwrap();
-        sync_peer_count_aggregates(&pool, &config).await?;
+        sync_peer_count_aggregates(&pool, &config, &stats).await?;
         println!("[Finished]");
 
         println!("Loading entities from database into memory...");
@@ -90,57 +92,55 @@ impl Tracker {
 
         print!("Starting to load  2/11: blacklisted user agents        ... ");
         io::stdout().flush().unwrap();
-        let agent_blacklist = blacklisted_agent::Set::from_db(&pool).await?;
+        let agent_blacklist = blacklisted_agent::Set::from_db(&pool, &stats).await?;
         println!("[Finished] Records: {:?}", agent_blacklist.len());
 
         print!("Starting to load  3/11: torrents                       ... ");
         io::stdout().flush().unwrap();
-        let torrents = torrent::Map::from_db(&pool).await?;
+        let torrents = torrent::Map::from_db(&pool, &stats).await?;
         println!("[Finished] Records: {:?}", torrents.len());
 
         print!("Starting to load  4/11: infohash to torrent id mappings... ");
         io::stdout().flush().unwrap();
-        let infohash2id = torrent::infohash2id::Map::from_db(&pool).await?;
+        let infohash2id = torrent::infohash2id::Map::from_db(&pool, &stats).await?;
         println!("[Finished] Records: {:?}", infohash2id.len());
 
         print!("Starting to load  5/11: users                          ... ");
         io::stdout().flush().unwrap();
-        let users = user::Map::from_db(&pool, &config).await?;
+        let users = user::Map::from_db(&pool, &config, &stats).await?;
         println!("[Finished] Records: {:?}", users.len());
 
         print!("Starting to load  6/11: passkey to user id mappings    ... ");
         io::stdout().flush().unwrap();
-        let passkey2id = user::passkey2id::Map::from_db(&pool).await?;
+        let passkey2id = user::passkey2id::Map::from_db(&pool, &stats).await?;
         println!("[Finished] Records: {:?}", passkey2id.len());
 
         print!("Starting to load  7/11: connectable ports              ... ");
         io::stdout().flush().unwrap();
-        let connectable_ports = connectable_port::Map::from_db(&pool).await?;
+        let connectable_ports = connectable_port::Map::from_db(&pool, &stats).await?;
         println!("[Finished] Records: {:?}", connectable_ports.len());
 
         print!("Starting to load  8/11: freeleech tokens               ... ");
         io::stdout().flush().unwrap();
-        let freeleech_tokens = freeleech_token::Set::from_db(&pool).await?;
+        let freeleech_tokens = freeleech_token::Set::from_db(&pool, &stats).await?;
         println!("[Finished] Records: {:?}", freeleech_tokens.len());
 
         print!("Starting to load  9/11: personal freeleeches           ... ");
         io::stdout().flush().unwrap();
-        let personal_freeleeches = personal_freeleech::Set::from_db(&pool).await?;
+        let personal_freeleeches = personal_freeleech::Set::from_db(&pool, &stats).await?;
         println!("[Finished] Records: {:?}", personal_freeleeches.len());
 
         print!("Starting to load 10/11: featured torrents              ... ");
         io::stdout().flush().unwrap();
-        let featured_torrents = featured_torrent::Set::from_db(&pool).await?;
+        let featured_torrents = featured_torrent::Set::from_db(&pool, &stats).await?;
         println!("[Finished] Records: {:?}", featured_torrents.len());
 
         print!("Starting to load 11/11: groups                         ... ");
         io::stdout().flush().unwrap();
-        let groups = group::Map::from_db(&pool).await?;
+        let groups = group::Map::from_db(&pool, &stats).await?;
         println!("[Finished] Records: {:?}", groups.len());
 
         println!("All entities loaded into memory.");
-
-        let stats = Stats::default();
 
         Ok(Arc::new(Tracker {
             agent_blacklist: RwLock::new(agent_blacklist),
@@ -215,7 +215,13 @@ async fn connect_to_database() -> sqlx::Pool<sqlx::MySql> {
         .expect("Could not connect to the database using the DATABASE_URL value in .env file. Aborting.")
 }
 
-async fn sync_peer_count_aggregates(db: &MySqlPool, config: &config::Config) -> anyhow::Result<()> {
+async fn sync_peer_count_aggregates(
+    db: &MySqlPool,
+    config: &config::Config,
+    stats: &Stats,
+) -> anyhow::Result<()> {
+    let _timer = stats.start_db_query("update");
+
     let mut query: QueryBuilder<MySql> = QueryBuilder::new(
         r#"
         UPDATE torrents

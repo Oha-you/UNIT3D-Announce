@@ -11,7 +11,7 @@ use sqlx::MySqlPool;
 use anyhow::{Context, Result};
 use tracing::info;
 
-use crate::tracker::Tracker;
+use crate::{stats::Stats, tracker::Tracker};
 
 pub struct Set(IndexSet<FreeleechToken>);
 
@@ -20,7 +20,9 @@ impl Set {
         Set(IndexSet::new())
     }
 
-    pub async fn from_db(db: &MySqlPool) -> Result<Set> {
+    pub async fn from_db(db: &MySqlPool, stats: &Stats) -> Result<Set> {
+        let _query_timer = stats.start_db_query("select");
+
         let mut freeleech_tokens = sqlx::query_as!(
             FreeleechToken,
             r#"

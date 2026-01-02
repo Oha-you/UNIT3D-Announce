@@ -13,9 +13,7 @@ use sqlx::MySqlPool;
 use anyhow::{Context, Result};
 use tracing::info;
 
-use crate::config::Config;
-use crate::rate::RateCollection;
-use crate::tracker::Tracker;
+use crate::{config::Config, rate::RateCollection, stats::Stats, tracker::Tracker};
 
 pub mod passkey;
 pub use passkey::Passkey;
@@ -30,7 +28,8 @@ impl Map {
         Map(IndexMap::new())
     }
 
-    pub async fn from_db(db: &MySqlPool, config: &Config) -> Result<Map> {
+    pub async fn from_db(db: &MySqlPool, config: &Config, stats: &Stats) -> Result<Map> {
+        let _query_timer = stats.start_db_query("select");
         let mut users = sqlx::query_as!(
             DBImportUser,
             r#"

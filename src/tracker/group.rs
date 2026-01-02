@@ -12,7 +12,7 @@ use sqlx::MySqlPool;
 use anyhow::{Context, Result};
 use tracing::info;
 
-use crate::tracker::Tracker;
+use crate::{stats::Stats, tracker::Tracker};
 
 pub struct Map(IndexMap<i32, Group>);
 
@@ -21,7 +21,9 @@ impl Map {
         Map(IndexMap::new())
     }
 
-    pub async fn from_db(db: &MySqlPool) -> Result<Map> {
+    pub async fn from_db(db: &MySqlPool, stats: &Stats) -> Result<Map> {
+        let _query_timer = stats.start_db_query("select");
+
         let mut groups = sqlx::query_as!(
             Group,
             r#"

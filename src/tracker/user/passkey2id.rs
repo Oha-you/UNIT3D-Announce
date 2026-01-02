@@ -5,6 +5,7 @@ use futures_util::TryStreamExt;
 use indexmap::IndexMap;
 use sqlx::MySqlPool;
 
+use crate::stats::Stats;
 use anyhow::{Context, Result};
 
 pub struct Map(IndexMap<Passkey, u32>);
@@ -28,7 +29,8 @@ impl Map {
         Map(IndexMap::new())
     }
 
-    pub async fn from_db(db: &MySqlPool) -> Result<Map> {
+    pub async fn from_db(db: &MySqlPool, stats: &Stats) -> Result<Map> {
+        let _query_timer = stats.start_db_query("select");
         let mut passkey2ids = sqlx::query_as!(
             Passkey2Id,
             r#"

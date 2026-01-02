@@ -7,6 +7,7 @@ use indexmap::IndexMap;
 use sqlx::MySqlPool;
 use sqlx::types::chrono::{DateTime, Utc};
 
+use crate::stats::Stats;
 use anyhow::{Context, Result};
 
 #[derive(Clone)]
@@ -23,7 +24,9 @@ impl Map {
         Map(IndexMap::new())
     }
 
-    pub async fn from_db(db: &MySqlPool) -> Result<Map> {
+    pub async fn from_db(db: &MySqlPool, stats: &Stats) -> Result<Map> {
+        let _query_timer = stats.start_db_query("select");
+
         let mut peers = sqlx::query!(
             r#"
                 SELECT

@@ -54,14 +54,20 @@ async fn flush_announce_updates(tracker: &Arc<Tracker>) {
     let start = Instant::now();
     let len = announce_update_batch.len();
     let result = announce_update_batch.flush_to_db(tracker).await;
-    let elapsed = start.elapsed().as_millis();
+    let elapsed = start.elapsed();
+
+    tracker
+        .stats
+        .record_db_query("insert", elapsed.as_secs_f64());
+
+    let elapsed_ms = elapsed.as_millis();
 
     match result {
         Ok(_) => {
-            info!("Upserted {len} announces in {elapsed} ms.");
+            info!("Upserted {len} announces in {elapsed_ms} ms.");
         }
         Err(e) => {
-            info!("Failed to update {len} announces after {elapsed} ms: {e}");
+            info!("Failed to update {len} announces after {elapsed_ms} ms: {e}");
             tracker
                 .announce_updates
                 .lock()
@@ -242,9 +248,13 @@ where
                 let start = Instant::now();
                 let len = batch.len();
                 let result = batch.flush_to_db(tracker).await;
-                let elapsed = start.elapsed().as_millis();
+                let elapsed = start.elapsed();
 
-                (len, elapsed, result, batch)
+                tracker
+                    .stats
+                    .record_db_query("insert", elapsed.as_secs_f64());
+
+                (len, elapsed.as_millis(), result, batch)
             })
             .collect::<Vec<_>>();
 

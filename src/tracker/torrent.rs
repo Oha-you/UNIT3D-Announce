@@ -12,6 +12,7 @@ use sqlx::MySqlPool;
 use sqlx::types::chrono::{DateTime, Utc};
 use tracing::info;
 
+use crate::stats::Stats;
 use anyhow::{Context, Result};
 
 pub mod infohash;
@@ -33,7 +34,8 @@ impl Map {
         Map(IndexMap::new())
     }
 
-    pub async fn from_db(db: &MySqlPool) -> Result<Map> {
+    pub async fn from_db(db: &MySqlPool, stats: &Stats) -> Result<Map> {
+        let _query_timer = stats.start_db_query("select");
         // Load one torrent per info hash. If multiple are found, prefer
         // undeleted torrents. If multiple are still found, prefer approved
         // torrents. If multiple are still found, prefer the oldest.
