@@ -15,6 +15,7 @@ use crate::{
 
 pub fn routes(state: Arc<Tracker>) -> Router<Arc<Tracker>> {
     Router::new()
+        .route("/_/stats", get(stats::metrics))
         .nest(
             "/announce",
             Router::new()
